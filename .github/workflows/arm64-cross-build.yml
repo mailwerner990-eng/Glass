@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install LLVM
         run: |
-          sudo apt-get update && sudo apt-get install -y clang lld llvm
+          sudo apt-get update && sudo apt-get install -y clang lld llvm zsh
           p="$(dirname "$(command -v clang-cl)")"
           echo "CLANG_CL=$p/clang-cl" >> "$GITHUB_ENV"
           echo "LINKER=$p/lld-link" >> "$GITHUB_ENV"
