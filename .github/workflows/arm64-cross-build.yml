@@ -9,14 +9,14 @@ permissions:
   contents: read
 jobs:
   cross-build:
-    runs-on: macos-15
+    runs-on: ubuntu-24.04
     timeout-minutes: 360
     steps:
       - uses: actions/checkout@v4
       - name: Install LLVM
         run: |
-          brew install llvm
-          p="$(brew --prefix llvm)/bin"
+          sudo apt-get update && sudo apt-get install -y clang lld llvm
+          p="$(dirname "$(command -v clang-cl)")"
           echo "CLANG_CL=$p/clang-cl" >> "$GITHUB_ENV"
           echo "LINKER=$p/lld-link" >> "$GITHUB_ENV"
           echo "LLVM_READOBJ=$p/llvm-readobj" >> "$GITHUB_ENV"
