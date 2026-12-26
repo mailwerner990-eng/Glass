@@ -50,14 +50,14 @@ jobs:
             out="$root/$driver"
             mkdir -p "$out"
             echo "::group::Build $driver"
-            if OUT_DIR="$out" tools/driver build "$driver" > "$out/build.log" 2>&1; then
+            if OUT_DIR="$out" tools/driver build "$driver" > "$root/$driver.log" 2>&1; then
               printf '| %s | PASS |\n' "$driver" | tee -a "$root/report.md"
             else
               rc=$?
               failed=1
               printf '| %s | FAIL (%s) |\n' "$driver" "$rc" | tee -a "$root/report.md"
             fi
-            cat "$out/build.log"
+            cat "$root/$driver.log"
             echo "::endgroup::"
           done
           if [ "$failed" -ne 0 ]; then exit 1; fi
@@ -73,7 +73,7 @@ jobs:
             ${{ runner.temp }}/Glass-arm64-build/**/*.pdb
             ${{ runner.temp }}/Glass-arm64-build/**/BUILD-MODE.txt
             ${{ runner.temp }}/Glass-arm64-build/**/SHA256SUMS.txt
-            ${{ runner.temp }}/Glass-arm64-build/**/build.log
+            ${{ runner.temp }}/Glass-arm64-build/**/*.log
             ${{ runner.temp }}/Glass-arm64-build/report.md
           if-no-files-found: warn
           retention-days: 7
