@@ -261,7 +261,7 @@ AppleBcmBtScoApplyHostConfig(APPLE_BCM_BT_SCO_LINK_STATE *State,
             State->LinkRateHz = HostCfg->HostRateHz;
     } else {
         State->HostPcm =
-            (State->AirMode == APPLE_BCM_BT_SCO_AIR_MODE_TRANSPARENT) ? 0u : 1u;
+            (uint8_t)((State->AirMode == APPLE_BCM_BT_SCO_AIR_MODE_TRANSPARENT) ? 0u : 1u);
     }
 
     if (State->HostPcm && State->TxInterval > 0u) {
@@ -318,7 +318,7 @@ AppleBcmBtHciSnoopScoEvent(const uint8_t *Event, size_t Length,
             State->TxPacketLen = APPLE_BCM_BT_SCO_MAX_PAYLOAD;
         State->AirMode = airMode;
         State->HostPcm =
-            (airMode == APPLE_BCM_BT_SCO_AIR_MODE_TRANSPARENT) ? 0u : 1u;
+            (uint8_t)((airMode == APPLE_BCM_BT_SCO_AIR_MODE_TRANSPARENT) ? 0u : 1u);
         State->LinkRateHz = (airMode == APPLE_BCM_BT_SCO_AIR_MODE_TRANSPARENT)
                                 ? APPLE_BCM_BT_MSBC_SAMPLE_RATE
                                 : APPLE_BCM_BT_CVSD_SAMPLE_RATE;
@@ -1059,7 +1059,7 @@ AppleBcmBtHfpPipelineReset(APPLE_BCM_BT_HFP_PIPELINE *Pipe, uint8_t AirMode,
                            uint16_t TxPacketLen, uint16_t RxPacketLen)
 {
     uint8_t hostPcm =
-        (AirMode == APPLE_BCM_BT_SCO_AIR_MODE_TRANSPARENT) ? 0u : 1u;
+        (uint8_t)((AirMode == APPLE_BCM_BT_SCO_AIR_MODE_TRANSPARENT) ? 0u : 1u);
     uint32_t rateHz = (AirMode == APPLE_BCM_BT_SCO_AIR_MODE_TRANSPARENT)
                           ? APPLE_BCM_BT_MSBC_SAMPLE_RATE
                           : APPLE_BCM_BT_CVSD_SAMPLE_RATE;
