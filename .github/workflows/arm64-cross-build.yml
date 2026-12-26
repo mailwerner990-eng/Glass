@@ -1,0 +1,79 @@
+name: Windows ARM64 cross-build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [unified-windows]
+    paths: [.github/workflows/arm64-cross-build.yml, drivers/**, tools/**, common/**, include/**]
+permissions:
+  contents: read
+jobs:
+  cross-build:
+    runs-on: macos-15
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install LLVM
+        run: |
+          brew install llvm
+          p="$(brew --prefix llvm)/bin"
+          echo "CLANG_CL=$p/clang-cl" >> "$GITHUB_ENV"
+          echo "LINKER=$p/lld-link" >> "$GITHUB_ENV"
+          echo "LLVM_READOBJ=$p/llvm-readobj" >> "$GITHUB_ENV"
+          echo "LLVM_OBJDUMP=$p/llvm-objdump" >> "$GITHUB_ENV"
+      - name: Fetch Windows ARM64 WDK and SDK
+        run: |
+          set -euo pipefail
+          d="$GITHUB_WORKSPACE/build/deps"
+          mkdir -p "$d/wdk/package" "$d/sdk/package" "$d/sdk-arm64/package"
+          curl -fsSL https://api.nuget.org/v3-flatcontainer/microsoft.windows.wdk.arm64/10.0.26100.6584/microsoft.windows.wdk.arm64.10.0.26100.6584.nupkg -o "$RUNNER_TEMP/wdk.nupkg"
+          curl -fsSL https://api.nuget.org/v3-flatcontainer/microsoft.windows.sdk.cpp/10.0.26100.6584/microsoft.windows.sdk.cpp.10.0.26100.6584.nupkg -o "$RUNNER_TEMP/sdk.nupkg"
+          curl -fsSL https://api.nuget.org/v3-flatcontainer/microsoft.windows.sdk.cpp.arm64/10.0.26100.6584/microsoft.windows.sdk.cpp.arm64.10.0.26100.6584.nupkg -o "$RUNNER_TEMP/sdk-arm64.nupkg"
+          unzip -q "$RUNNER_TEMP/wdk.nupkg" -d "$d/wdk/package"
+          unzip -q "$RUNNER_TEMP/sdk.nupkg" -d "$d/sdk/package"
+          unzip -q "$RUNNER_TEMP/sdk-arm64.nupkg" -d "$d/sdk-arm64/package"
+          echo "AURORA_ASAHI_WORKSPACE=$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
+          echo "WDK_ROOT=$d/wdk/package/c" >> "$GITHUB_ENV"
+          echo "SDK_ROOT=$d/sdk/package/c" >> "$GITHUB_ENV"
+          echo "SDK_LIB_ROOT=$d/sdk-arm64/package/c" >> "$GITHUB_ENV"
+      - name: Build all cross-buildable drivers
+        shell: bash
+        run: |
+          set -uo pipefail
+          root="$RUNNER_TEMP/Glass-arm64-build"
+          mkdir -p "$root"
+          drivers=(agx-gpu agx-wddm aic-hal ane aop-audio aop-sensors avd ave bcm-bluetooth bcm-wifi centauri-platform centauri-wireless cpufreq-pep dart display display-ext display-ext-idd isp kbd-backlight lid-angle mca-audio mesa-bio mtp-hid nvme pmp sdhost sep-attest serial smc smc-battery smc-buttons smc-gpio smc-sensors spi3-diag tso typec usb4)
+          failed=0
+          printf '# Windows ARM64 cross-build\n\nCommit: %s\n\n' "$GITHUB_SHA" > "$root/report.md"
+          printf '| Driver | Result |\n| --- | --- |\n' >> "$root/report.md"
+          for driver in "${drivers[@]}"; do
+            out="$root/$driver"
+            mkdir -p "$out"
+            echo "::group::Build $driver"
+            if OUT_DIR="$out" tools/driver build "$driver" > "$out/build.log" 2>&1; then
+              printf '| %s | PASS |\n' "$driver" | tee -a "$root/report.md"
+            else
+              rc=$?
+              failed=1
+              printf '| %s | FAIL (%s) |\n' "$driver" "$rc" | tee -a "$root/report.md"
+            fi
+            cat "$out/build.log"
+            echo "::endgroup::"
+          done
+          if [ "$failed" -ne 0 ]; then exit 1; fi
+          echo 'All listed driver builds passed.' >> "$root/report.md"
+      - name: Upload build output and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: glass-windows-arm64-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/Glass-arm64-build/**/*.sys
+            ${{ runner.temp }}/Glass-arm64-build/**/*.inf
+            ${{ runner.temp }}/Glass-arm64-build/**/*.pdb
+            ${{ runner.temp }}/Glass-arm64-build/**/BUILD-MODE.txt
+            ${{ runner.temp }}/Glass-arm64-build/**/SHA256SUMS.txt
+            ${{ runner.temp }}/Glass-arm64-build/**/build.log
+            ${{ runner.temp }}/Glass-arm64-build/report.md
+          if-no-files-found: warn
+          retention-days: 7
