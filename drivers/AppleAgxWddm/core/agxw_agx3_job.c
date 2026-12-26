@@ -5393,12 +5393,12 @@ static void recovery_targets(void *ctx)
 static int recovery_settled(struct agxw_g17_job *j)
 {
     struct agxw_g17_job_recovery *r = &j->recovery;
-    int settled;
+    uint32_t inner[6]; int settled;
     read_outer(j, r->outer);
     settled = same3(r->outer, j->outer_head);
     if (j->graphics_ready)
     {
-        read_inner(j, &r->inner[0][0]);
+        read_inner(j, inner); memcpy(r->inner, inner, sizeof(inner));
         for (uint32_t s = 0; s < 2u; s++)
             settled = settled && same3(r->inner[s], r->targets[s]);
     }
@@ -5486,7 +5486,7 @@ int agxw_g17_job_recover(struct agxw_g17_job *j)
     struct agxw_g17_job_recovery *r;
     struct agxw_g17_compute_objects objects;
     struct agxw_g17_compute_registration reg;
-    uint32_t draws = 0u, computes = 0u;
+    uint32_t draws = 0u, computes = 0u; uint32_t inner[6];
     int status;
 
     if (j == NULL || j->boot == NULL)
@@ -5606,7 +5606,7 @@ int agxw_g17_job_recover(struct agxw_g17_job *j)
     if ((j->graphics_ready && !installed(j)) || !owner_retired(j))
     {
         r->failed++;
-        return r->last_status = fail(j, AGXW_G17_JOB_ERR_STATE, pack(r->outer, &r->inner[0][0]));
+        memcpy(inner, r->inner, sizeof(inner)); return r->last_status = fail(j, AGXW_G17_JOB_ERR_STATE, pack(r->outer, inner));
     }
     r->completed++;
     return r->last_status = 0;
