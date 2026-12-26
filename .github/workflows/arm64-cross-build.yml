@@ -16,11 +16,11 @@ jobs:
       - name: Install LLVM
         run: |
           sudo apt-get update && sudo apt-get install -y clang lld llvm zsh
-          p="$(dirname "$(command -v clang-cl)")"
-          echo "CLANG_CL=$p/clang-cl" >> "$GITHUB_ENV"
-          echo "LINKER=$p/lld-link" >> "$GITHUB_ENV"
-          echo "LLVM_READOBJ=$p/llvm-readobj" >> "$GITHUB_ENV"
-          echo "LLVM_OBJDUMP=$p/llvm-objdump" >> "$GITHUB_ENV"
+          echo "CLANG_CL=$(command -v clang-cl)" >> "$GITHUB_ENV"
+          echo "LINKER=$(command -v lld-link)" >> "$GITHUB_ENV"
+          echo "LLVM_READOBJ=$(command -v llvm-readobj)" >> "$GITHUB_ENV"
+          echo "LLVM_OBJDUMP=$(command -v llvm-objdump)" >> "$GITHUB_ENV"
+          
       - name: Fetch Windows ARM64 WDK and SDK
         run: |
           set -euo pipefail
